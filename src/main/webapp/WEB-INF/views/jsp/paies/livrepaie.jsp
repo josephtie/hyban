@@ -1753,13 +1753,14 @@ jQuery("#btnGenererNet").click(function(){
 	        		console.log(response);
 	        		//jQuery('#sursal').val(response.sursalaire);
 	        		jQuery("#rhpModalCalculenvers").modal('hide');
+                    alert("L'opération s'est bien passée !");
 	        		//$tablebull.bootstrapTable('refresh', { url: baseUrl +'/paie/bulletinperiodeactifjson?id='+ periodeID});
 				} else {
 					alert('Impossible de charger cet objet');
 				}
 	        },
 	        error: function () {
-
+               alert("Une erreur technique est survenue lors de l'opération.");
 	        },
 	        complete: function () {
 	       	//$tablebull.bootstrapTable('refresh', {  url: baseUrl +'/paie/bulletinperiodeactifjson?id='+ periodeID});
