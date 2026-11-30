@@ -726,14 +726,14 @@ public class BulletinPaieServiceImpl implements BulletinPaieService {
 				.orElseThrow(() -> new EntityNotFoundException("PériodePaie not found: " + idPeriode));
 
 		// 2️⃣ Précharger tout le personnel actif
-		List<Personnel> personnelList = personnelRepository.findByStatutAndRetraitEffectOrderByNomAsc(true, false);
+		//List<Personnel> personnelList = personnelRepository.findByStatutAndRetraitEffectOrderByNomAsc(true, false);
 
 		// 3️⃣ Précharger tous les contrats actifs
-		List<ContratPersonnel> contrats = contratPersonnelRepository.findLastByStatutTrue();
+		//List<ContratPersonnel> contrats = contratPersonnelRepository.findLastByStatutTrue();
 // 4️⃣ Créer une Map des contrats uniquement pour le personnel actif
-        Map<Long, ContratPersonnel> contratParPersonnel = contrats.stream()
-                .filter(c -> personnelList.contains(c.getPersonnel()))
-                .collect(Collectors.toMap(c -> c.getPersonnel().getId(), c -> c));
+      //  Map<Long, ContratPersonnel> contratParPersonnel = contrats.stream()
+      //          .filter(c -> personnelList.contains(c.getPersonnel()))
+      //          .collect(Collectors.toMap(c -> c.getPersonnel().getId(), c -> c));
 //        Map<Long, ContratPersonnel> contratParPersonnel = contrats.stream()
 //                .filter(c -> c.getPersonnel().getStatut() && !c.getPersonnel().getRetraitEffect())
 //                .collect(Collectors.toMap(c -> c.getPersonnel().getId(), c -> c));
@@ -741,7 +741,23 @@ public class BulletinPaieServiceImpl implements BulletinPaieService {
 //				.collect(Collectors.toMap(c -> c.getPersonnel().getId(), c -> c));
 
 
+// 2️⃣ Précharger les IDs du personnel actif (plus rapide et fiable que .contains() sur l'objet)
+		Set<Long> activePersonnelIds = personnelRepository.findByStatutAndRetraitEffectOrderByNomAsc(true, false)
+				.stream()
+				.map(Personnel::getId)
+				.collect(Collectors.toSet());
 
+// 3️⃣ Précharger tous les contrats actifs
+		List<ContratPersonnel> contrats = contratPersonnelRepository.findLastByStatutTrue();
+
+// 4️⃣ Filtrer les contrats actifs appartenant à un personnel actif
+		Map<Long, ContratPersonnel> contratParPersonnel = contrats.stream()
+				.filter(c -> c.getPersonnel() != null && activePersonnelIds.contains(c.getPersonnel().getId()))
+				.collect(Collectors.toMap(
+						c -> c.getPersonnel().getId(),
+						c -> c,
+						(existing, replacement) -> existing // Évite un crash si un employé a 2 contrats actifs
+				));
 
 
 		// 4️⃣ Précharger les primes
@@ -784,10 +800,12 @@ public class BulletinPaieServiceImpl implements BulletinPaieService {
 				.collect(Collectors.toMap(p -> p.getContratPersonnel().getId(), p -> p));
 
 
+	
 		// 7️⃣ Traiter chaque personnel
-		for (Personnel person : personnelList) {
+		for (ContratPersonnel contrat : contratParPersonnel.values()) {
 
-			ContratPersonnel contrat = contratParPersonnel.get(person.getId());
+			Personnel person = contrat.getPersonnel();
+			Long personnelId = person.getId();
 			if (contrat == null) continue;
 
 			LivreDePaie livrePaie = new LivreDePaie();
