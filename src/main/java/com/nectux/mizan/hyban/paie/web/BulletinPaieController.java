@@ -379,14 +379,16 @@ private static final Logger logger = LoggerFactory.getLogger(BulletinPaieControl
 		}
         if(offset == null) offset = 0;
         if(limit == null) limit = 100;
-		PageRequest page = PageRequest.of(offset / 100, limit, Direction.DESC, "id");
+		PageRequest page = PageRequest.of(offset , limit, Direction.DESC, "id");
        // final PageRequest page = new PageRequest(offset/10, limit, Direction.ASC, "id");
 		 // List<LivreDePaie> bulletinList = new ArrayList<LivreDePaie>();
        // Pageable pageable;
 		  LivredePaieDTO = bulletinPaieService.genererOptimiseMois1(page,id);
 
-		  livredepaieList = new ArrayList<LivreDePaie>();
-		  livredepaieList=LivredePaieDTO.getRows();
+
+		livredepaieList = new ArrayList<LivreDePaie>();
+		livredepaieList=LivredePaieDTO.getRows();
+		generateBulletinApartirLivreDePaie(livredepaieList);
 		  System.out.println("ppppppppppppppppppppppppppppppppppppppppppppp"+rubriqueService.getRubriquesActives().toString());
 		modelMap.addAttribute("rubrique",rubriqueService.getRubriquesActives());
 		LivredePaieDTO.setResult("success");
@@ -687,7 +689,59 @@ private static final Logger logger = LoggerFactory.getLogger(BulletinPaieControl
 	}
 
 
+	public BulletinPaieDTO generateBulletinApartirLivreDePaie(  List<LivreDePaie> livredepaieList) {
+		BulletinPaieDTO bulletinDTO = new BulletinPaieDTO();
+		List<BulletinPaie> bullList = new ArrayList<BulletinPaie>();
 
+		PeriodePaie periodePaie = periodePaieService.findPeriodeactive();
+		// if (idPeriode != null) {
+		//    Optional<PeriodePaie> periodeOpt = periodePaieRepository.findById(idPeriode);
+		//     if (periodeOpt.isPresent()) {
+		//         periodePaie = periodeOpt.get();
+		//     }
+		// }
+
+		if (periodePaie == null) {
+			bulletinDTO.setRows(Collections.emptyList());
+			bulletinDTO.setTotal(0L);
+			bulletinDTO.setResult("echec");
+			bulletinDTO.setMessage("Période introuvable");
+			return bulletinDTO;
+		}
+
+		if (livredepaieList != null) {
+			for (LivreDePaie livre : livredepaieList) {
+				if (livre == null || livre.getBullpaie() == null || livre.getPeriodePaie() == null) {
+					continue;
+				}
+				if (!Objects.equals(livre.getPeriodePaie().getId(), periodePaie.getId())) {
+					continue;
+				}
+				bullList.add(livre.getBullpaie());
+			}
+		}
+
+		if (bullList.isEmpty()) {
+			bulletinDTO.setRows(Collections.emptyList());
+			bulletinDTO.setTotal(0L);
+			bulletinDTO.setResult("echec");
+			bulletinDTO.setMessage("Aucune donnée générée à confirmer");
+			return bulletinDTO;
+		}
+
+		bulletinPaieRepository.deleteAll(bulletinPaieRepository.findByPeriodePaie(periodePaie));
+
+		bulletinPaieRepository.saveAll(bullList);
+
+		//  int start = (int) pageable.getOffset();
+		//int end = Math.min(start + pageable.getPageSize(), bullList.size());
+		//  List<BulletinPaie> pageRows = start >= bullList.size() ? Collections.emptyList() : bullList.subList(start, end);
+
+		bulletinDTO.setRows(bullList);
+		bulletinDTO.setTotal((long) bullList.size());
+		bulletinDTO.setResult("success");
+		return bulletinDTO;
+	}
 
 
 	
