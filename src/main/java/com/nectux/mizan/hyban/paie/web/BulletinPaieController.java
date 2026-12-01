@@ -379,7 +379,7 @@ private static final Logger logger = LoggerFactory.getLogger(BulletinPaieControl
 		}
         if(offset == null) offset = 0;
         if(limit == null) limit = 100;
-		PageRequest page = PageRequest.of(offset , limit, Direction.DESC, "id");
+		PageRequest page = PageRequest.of(offset / 100, limit, Direction.DESC, "id");
        // final PageRequest page = new PageRequest(offset/10, limit, Direction.ASC, "id");
 		 // List<LivreDePaie> bulletinList = new ArrayList<LivreDePaie>();
        // Pageable pageable;
@@ -388,7 +388,7 @@ private static final Logger logger = LoggerFactory.getLogger(BulletinPaieControl
 
 		livredepaieList = new ArrayList<LivreDePaie>();
 		livredepaieList=LivredePaieDTO.getRows();
-		generateBulletinApartirLivreDePaie(livredepaieList);
+	//	generateBulletinApartirLivreDePaie(livredepaieList);
 		  System.out.println("ppppppppppppppppppppppppppppppppppppppppppppp"+rubriqueService.getRubriquesActives().toString());
 		modelMap.addAttribute("rubrique",rubriqueService.getRubriquesActives());
 		LivredePaieDTO.setResult("success");
