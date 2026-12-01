@@ -941,12 +941,19 @@ jQuery("#formGenerer").submit(function(e){
         type: "GET",
         url: contextPath + "/paie/savebullPersonnel",
         cache: false,
+		timeout: 1800000, // 15 minutes (en ms)
         data: {id: '${activeMoisId}'},
         success: function (response) {
             if (response.result == "success") {
       
             	jQuery("#rhpModal").modal('hide');            	
             	jQuery("#rhpModalValider").modal();
+
+				// 1. Utiliser contextPath (comme plus haut) au lieu de baseUrl
+				// 2. Remplacer par l'URL qui retourne le JSON du tableau (ex: /paie/getLivresPaie)
+				var urlTableau = contextPath + '/paie/savebullPersonnel?id=' + periodeID;
+				console.log("Rafraîchissement du tableau sur :", urlTableau);
+				jQuery('#tableliv').bootstrapTable('refresh', { url: urlTableau });
             //	jQuery ('#tableliv').bootstrapTable ('refresh', {  url: baseUrl +'/paie/savebullPersonnel?id='+ jQuery('#idPeriode').val()});
             }
             else if(response.result == "erreur_champ_obligatoire"){
@@ -966,7 +973,7 @@ jQuery("#formGenerer").submit(function(e){
         complete: function () {
         	jQuery("#formGenerer").removeAttr("disabled");
         	jQuery("#rhpModal .modal-footer span").removeClass('loader');
-       	jQuery('#tableliv').bootstrapTable('refresh', {  url: baseUrl +'/paie/savebullPersonnel?id='+ jQuery('#idPeriode').val()});
+      // 	jQuery('#tableliv').bootstrapTable('refresh', {  url: baseUrl +'/paie/savebullPersonnel?id='+ jQuery('#idPeriode').val()});
        //	location.reload();
    
         }
