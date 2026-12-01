@@ -748,16 +748,16 @@ public class BulletinPaieServiceImpl implements BulletinPaieService {
 				.collect(Collectors.toSet());
 
 // 3️⃣ Précharger tous les contrats actifs
-		List<ContratPersonnel> contrats = contratPersonnelRepository.findLastByStatutTrue();
+		List<ContratPersonnel> lescontrats = contratPersonnelRepository.findByStatutTrueAndDepartFalse();
 
-// 4️⃣ Filtrer les contrats actifs appartenant à un personnel actif
-		Map<Long, ContratPersonnel> contratParPersonnel = contrats.stream()
-				.filter(c -> c.getPersonnel() != null && activePersonnelIds.contains(c.getPersonnel().getId()))
-				.collect(Collectors.toMap(
-						c -> c.getPersonnel().getId(),
-						c -> c,
-						(existing, replacement) -> existing // Évite un crash si un employé a 2 contrats actifs
-				));
+//// 4️⃣ Filtrer les contrats actifs appartenant à un personnel actif
+//		Map<Long, ContratPersonnel> contratParPersonnel = lescontrats.stream()
+//				.filter(c -> c.getPersonnel() != null && activePersonnelIds.contains(c.getPersonnel().getId()))
+//				.collect(Collectors.toMap(
+//						c -> c.getPersonnel().getId(),
+//						c -> c,
+//						(existing, replacement) -> existing // Évite un crash si un employé a 2 contrats actifs
+//				));
 
 
 		// 4️⃣ Précharger les primes
@@ -802,7 +802,7 @@ public class BulletinPaieServiceImpl implements BulletinPaieService {
 
 	
 		// 7️⃣ Traiter chaque personnel
-		for (ContratPersonnel contrat : contratParPersonnel.values()) {
+		for (ContratPersonnel contrat : lescontrats) {
 
 			Personnel person = contrat.getPersonnel();
 			Long personnelId = person.getId();
