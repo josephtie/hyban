@@ -4,7 +4,6 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 import com.nectux.mizan.hyban.paie.entity.BulletinPaie;
-import com.nectux.mizan.hyban.paie.entity.LivreDePaieSpeciale;
 import com.nectux.mizan.hyban.paie.entity.PrimePersonnel;
 import com.nectux.mizan.hyban.paie.repository.BulletinPaieRepository;
 import com.nectux.mizan.hyban.paie.repository.PrimePersonnelRepository;
@@ -16,9 +15,7 @@ import com.nectux.mizan.hyban.parametrages.repository.PeriodePaieRepository;
 import com.nectux.mizan.hyban.parametrages.repository.PlanningCongeRepository;
 import com.nectux.mizan.hyban.parametrages.repository.TypeContratRepository;
 import com.nectux.mizan.hyban.personnel.dto.ContratPersonnelDTO;
-import com.nectux.mizan.hyban.personnel.dto.FonctionDTO;
 import com.nectux.mizan.hyban.personnel.dto.PersonnelDTO;
-import com.nectux.mizan.hyban.personnel.entity.Fonction;
 import com.nectux.mizan.hyban.personnel.entity.Personnel;
 import com.nectux.mizan.hyban.personnel.entity.Service;
 import com.nectux.mizan.hyban.utils.*;
@@ -34,7 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 
 
-import com.nectux.mizan.hyban.paie.entity.LivreDePaie;
+import com.nectux.mizan.hyban.paie.entity.LivreDePaie_suspend;
 import com.nectux.mizan.hyban.parametrages.repository.ExerciceRepository;
 import com.nectux.mizan.hyban.personnel.entity.ContratPersonnel;
 import com.nectux.mizan.hyban.personnel.repository.CategorieRepository;
@@ -1246,7 +1243,7 @@ public class PersonnelServiceImpl implements PersonnelService {
 		return listPersonnel;
 	}
 	
-public LivreDePaie calculbullFirst(ContratPersonnel ctratpersonnellz,PeriodePaie periodePaieActif){
+public LivreDePaie_suspend calculbullFirst(ContratPersonnel ctratpersonnellz, PeriodePaie periodePaieActif){
 		
 	Double[]  ancienete=calculAnciennete(ctratpersonnellz.getCategorie().getSalaireDeBase(),ctratpersonnellz.getPersonnel().getDateArrivee());
 	double newancienete;
@@ -1298,7 +1295,7 @@ public LivreDePaie calculbullFirst(ContratPersonnel ctratpersonnellz,PeriodePaie
 			}
 			
 		}
-		LivreDePaie	 livrePaiecalpm = new LivreDePaie(ctratpersonnellz.getPersonnel().getMatricule(),ctratpersonnellz.getPersonnel().getNom()+" "+ctratpersonnellz.getPersonnel().getPrenom(), ctratpersonnellz.getPersonnel().getNombrePart(), op, ctratpersonnellz.getCategorie().getSalaireDeBase(),5000d, ctratpersonnellz.getIndemniteLogement(),0d, 0d,ctratpersonnellz,null,periodePaieActif,listIndemniteBrut,listIndemniteNonBrut,listRetenueMutuelle,listGainsNet,listRetenueSociale);
+		LivreDePaie_suspend livrePaiecalpm = new LivreDePaie_suspend(ctratpersonnellz.getPersonnel().getMatricule(),ctratpersonnellz.getPersonnel().getNom()+" "+ctratpersonnellz.getPersonnel().getPrenom(), ctratpersonnellz.getPersonnel().getNombrePart(), op, ctratpersonnellz.getCategorie().getSalaireDeBase(),5000d, ctratpersonnellz.getIndemniteLogement(),0d, 0d,ctratpersonnellz,null,periodePaieActif,listIndemniteBrut,listIndemniteNonBrut,listRetenueMutuelle,listGainsNet,listRetenueSociale);
 		try { 
 		int i=0;
 			while (livrePaiecalpm.getNetPayer()!=ctratpersonnellz.getNetAPayer()|| i==3) {		 				
@@ -1306,7 +1303,7 @@ public LivreDePaie calculbullFirst(ContratPersonnel ctratpersonnellz,PeriodePaie
 				nouvMontantBrutImp=Math.rint(ctratpersonnellz.getNetAPayer()*livrePaiecalpm.getBrutImposable()/livrePaiecalpm.getNetPayer());
 				nouvDiff=nouvMontantBrutImp-livrePaiecalpm.getBrutImposable();						
 				nouvSursal=nouvDiff+livrePaiecalpm.getSursalaire();						
-				livrePaiecalpm = new LivreDePaie(ctratpersonnellz.getPersonnel().getMatricule(),ctratpersonnellz.getPersonnel().getNom()+" "+ctratpersonnellz.getPersonnel().getPrenom(), ctratpersonnellz.getPersonnel().getNombrePart(), op, ctratpersonnellz.getCategorie().getSalaireDeBase(),nouvSursal, ctratpersonnellz.getIndemniteLogement(), 0d, 0d,ctratpersonnellz,null,periodePaieActif,listIndemniteBrut,listIndemniteNonBrut,listRetenueMutuelle,listGainsNet,listRetenueSociale);
+				livrePaiecalpm = new LivreDePaie_suspend(ctratpersonnellz.getPersonnel().getMatricule(),ctratpersonnellz.getPersonnel().getNom()+" "+ctratpersonnellz.getPersonnel().getPrenom(), ctratpersonnellz.getPersonnel().getNombrePart(), op, ctratpersonnellz.getCategorie().getSalaireDeBase(),nouvSursal, ctratpersonnellz.getIndemniteLogement(), 0d, 0d,ctratpersonnellz,null,periodePaieActif,listIndemniteBrut,listIndemniteNonBrut,listRetenueMutuelle,listGainsNet,listRetenueSociale);
 		//	 logger.info("*********************SECOND BULLETIN********************############## SECOND BULLETIN #############-----------"+livrePaiecal.toString());	
 		 i++;
 			}

@@ -11,7 +11,6 @@ import java.util.Map;
 import com.nectux.mizan.hyban.paie.repository.PrimePersonnelRepository;
 import com.nectux.mizan.hyban.parametrages.entity.TypeContrat;
 import com.nectux.mizan.hyban.parametrages.repository.TypeContratRepository;
-import com.nectux.mizan.hyban.personnel.dto.CategorieDTO;
 import com.nectux.mizan.hyban.personnel.entity.Categorie;
 import com.nectux.mizan.hyban.utils.DifferenceDate;
 
@@ -24,8 +23,7 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.nectux.mizan.hyban.paie.entity.BulletinPaie;
-import com.nectux.mizan.hyban.paie.entity.LivreDePaie;
+import com.nectux.mizan.hyban.paie.entity.LivreDePaie_suspend;
 import com.nectux.mizan.hyban.paie.entity.PrimePersonnel;
 import com.nectux.mizan.hyban.paie.repository.BulletinPaieRepository;
 import com.nectux.mizan.hyban.parametrages.entity.PeriodePaie;
@@ -492,7 +490,7 @@ public class ContratPersonnelServiceImpl implements ContratPersonnelService {
 //		return contratPersonnelDTO;
 //	}
 
-	public LivreDePaie calculbullFirst(ContratPersonnel ctratpersonnellz,PeriodePaie periodePaieActif){
+	public LivreDePaie_suspend calculbullFirst(ContratPersonnel ctratpersonnellz, PeriodePaie periodePaieActif){
 		
 		Double[]  ancienete=calculAnciennete(ctratpersonnellz.getCategorie().getSalaireDeBase(),ctratpersonnellz.getPersonnel().getDateArrivee());
 		double newancienete;
@@ -544,7 +542,7 @@ public class ContratPersonnelServiceImpl implements ContratPersonnelService {
 				}
 				
 			} 
-			LivreDePaie	 livrePaiecalpm = new LivreDePaie(ctratpersonnellz.getPersonnel().getMatricule(),ctratpersonnellz.getPersonnel().getNom()+" "+ctratpersonnellz.getPersonnel().getPrenom(), ctratpersonnellz.getPersonnel().getNombrePart(), op, ctratpersonnellz.getCategorie().getSalaireDeBase(),5000d, ctratpersonnellz.getIndemniteLogement(),0d, 0d,ctratpersonnellz,null,periodePaieActif,listIndemniteBrut,listIndemniteNonBrut,listRetenueMutuelle,listGainsNet,listRetenueSociale);
+			LivreDePaie_suspend livrePaiecalpm = new LivreDePaie_suspend(ctratpersonnellz.getPersonnel().getMatricule(),ctratpersonnellz.getPersonnel().getNom()+" "+ctratpersonnellz.getPersonnel().getPrenom(), ctratpersonnellz.getPersonnel().getNombrePart(), op, ctratpersonnellz.getCategorie().getSalaireDeBase(),5000d, ctratpersonnellz.getIndemniteLogement(),0d, 0d,ctratpersonnellz,null,periodePaieActif,listIndemniteBrut,listIndemniteNonBrut,listRetenueMutuelle,listGainsNet,listRetenueSociale);
 			try { 
 			 int pi=0;
 				while (livrePaiecalpm.getNetPayer()!=ctratpersonnellz.getNetAPayer() || pi==3) {		 				
@@ -552,7 +550,7 @@ public class ContratPersonnelServiceImpl implements ContratPersonnelService {
 					nouvMontantBrutImp=Math.rint(ctratpersonnellz.getNetAPayer()*livrePaiecalpm.getBrutImposable()/livrePaiecalpm.getNetPayer());
 					nouvDiff=nouvMontantBrutImp-livrePaiecalpm.getBrutImposable();						
 					nouvSursal=nouvDiff+livrePaiecalpm.getSursalaire();						
-					livrePaiecalpm = new LivreDePaie(ctratpersonnellz.getPersonnel().getMatricule(),ctratpersonnellz.getPersonnel().getNom()+" "+ctratpersonnellz.getPersonnel().getPrenom(), ctratpersonnellz.getPersonnel().getNombrePart(), op, ctratpersonnellz.getCategorie().getSalaireDeBase(),nouvSursal, ctratpersonnellz.getIndemniteLogement(), 0d, 0d,ctratpersonnellz,null,periodePaieActif,listIndemniteBrut,listIndemniteNonBrut,listRetenueMutuelle,listGainsNet,listRetenueSociale);
+					livrePaiecalpm = new LivreDePaie_suspend(ctratpersonnellz.getPersonnel().getMatricule(),ctratpersonnellz.getPersonnel().getNom()+" "+ctratpersonnellz.getPersonnel().getPrenom(), ctratpersonnellz.getPersonnel().getNombrePart(), op, ctratpersonnellz.getCategorie().getSalaireDeBase(),nouvSursal, ctratpersonnellz.getIndemniteLogement(), 0d, 0d,ctratpersonnellz,null,periodePaieActif,listIndemniteBrut,listIndemniteNonBrut,listRetenueMutuelle,listGainsNet,listRetenueSociale);
 			//	 logger.info("*********************SECOND BULLETIN********************############## SECOND BULLETIN #############-----------"+livrePaiecal.toString());	
 					pi=pi+1;
 			  }

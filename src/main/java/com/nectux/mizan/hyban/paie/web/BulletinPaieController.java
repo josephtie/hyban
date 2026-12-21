@@ -63,10 +63,10 @@ import net.sf.jasperreports.engine.data.JRBeanCollectionDataSource;
 import net.sf.jasperreports.engine.util.JRLoader;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.ClassPathResource;
-import org.springframework.core.io.Resource;
 import org.springframework.core.io.ResourceLoader;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort.Direction;
 import org.springframework.http.HttpHeaders;
@@ -388,9 +388,19 @@ private static final Logger logger = LoggerFactory.getLogger(BulletinPaieControl
 
 		livredepaieList = new ArrayList<LivreDePaie>();
 		livredepaieList=LivredePaieDTO.getRows();
-	//	generateBulletinApartirLivreDePaie(livredepaieList);
-		  System.out.println("ppppppppppppppppppppppppppppppppppppppppppppp"+rubriqueService.getRubriquesActives().toString());
-		modelMap.addAttribute("rubrique",rubriqueService.getRubriquesActives());
+		generateBulletinApartirLivreDePaie(livredepaieList);
+		// 9️⃣ Pagination
+
+		int start = (int) Math.min(offset, livredepaieList.size());
+		int end = Math.min(start + limit, livredepaieList.size());
+		Page<LivreDePaie> pageResult = new PageImpl<>(
+				livredepaieList.subList(start, end), page, livredepaieList.size());
+//	//	generateBulletinApartirLivreDePaie(livredepaieList);
+//		  System.out.println("ppppppppppppppppppppppppppppppppppppppppppppp"+rubriqueService.getRubriquesActives().toString());
+//		modelMap.addAttribute("rubrique",rubriqueService.getRubriquesActives());
+//		LivredePaieDTO.setResult("success");
+		LivredePaieDTO.setRows(pageResult.getContent());
+		LivredePaieDTO.setTotal(pageResult.getTotalElements());
 		LivredePaieDTO.setResult("success");
 		 return LivredePaieDTO;
 	}
@@ -452,11 +462,11 @@ private static final Logger logger = LoggerFactory.getLogger(BulletinPaieControl
 
 	@ResponseStatus(HttpStatus.OK)
 	@RequestMapping(value = "/calculalenvers-liste", method = RequestMethod.POST)
-	public @ResponseBody List<LivreDePaie> calculalenversListe(@RequestParam(value="id", required=false) Long id,Principal principal,ModelMap modelMap) {
+	public @ResponseBody List<LivreDePaieQ> calculalenversListe(@RequestParam(value="id", required=false) Long id, Principal principal, ModelMap modelMap) {
 		Logger logger = LoggerFactory.getLogger(getClass());
 		logger.info("Démarrage du calcul à l'envers pour tous les contrats actifs.");
 		maperiode=periodePaieService.findPeriodeactive();
-		List<LivreDePaie> resultats = new ArrayList<>();
+		List<LivreDePaieQ> resultats = new ArrayList<>();
 		List<ContratPersonnel> contratsActifs = contratPersonnelRepository.findByStatut(true);
 
 		logger.info("{} contrats actifs récupérés.", contratsActifs.size());
@@ -473,7 +483,7 @@ private static final Logger logger = LoggerFactory.getLogger(BulletinPaieControl
 					ctratpersonnel.getPersonnel().getMatricule(),
 					netAPayer
 			);
-			LivreDePaie livredePaie = null;
+			LivreDePaieQ livredePaie = null;
 			try {
 				//ContratPersonnel ctratpersonnelh=contratPersonnelRepository.findByPersonnelIdAndStatut(id, true);
 				PlanningConge     planningConge = planningCongeRepository.findByContratPersonnelAndStatut(ctratpersonnel,true);
@@ -535,7 +545,7 @@ private static final Logger logger = LoggerFactory.getLogger(BulletinPaieControl
 
 				}
 
-				livredePaie= new LivreDePaie(ctratpersonnel.getPersonnel().getMatricule(),ctratpersonnel.getPersonnel().getNom()+" "+ctratpersonnel.getPersonnel().getPrenom(), nbpart ,op, ctratpersonnel.getCategorie().getSalaireDeBase(),5000d, ctratpersonnel.getIndemniteLogement(),0d, 0d,ctratpersonnel,null,maperiode,listIndemniteBrut,listIndemniteNonBrut,listRetenueMutuelle,listGainsNet,listRetenueSociale);
+				livredePaie= new LivreDePaieQ(ctratpersonnel.getPersonnel().getMatricule(),ctratpersonnel.getPersonnel().getNom()+" "+ctratpersonnel.getPersonnel().getPrenom(), nbpart ,op, ctratpersonnel.getCategorie().getSalaireDeBase(),5000d, ctratpersonnel.getIndemniteLogement(),0d, 0d,ctratpersonnel,null,maperiode,listIndemniteBrut,listIndemniteNonBrut,listRetenueMutuelle,listGainsNet,listRetenueSociale);
 				try {
 					int i=0;
 					for( i = 0; i < 20; i++){
@@ -544,8 +554,8 @@ private static final Logger logger = LoggerFactory.getLogger(BulletinPaieControl
 						nouvMontantBrutImp=Math.rint(ctratpersonnel.getNetAPayer()*livredePaie.getBrutImposable()/livredePaie.getNetPayer());
 						nouvDiff=nouvMontantBrutImp-livredePaie.getBrutImposable();
 						nouvSursal=nouvDiff+livredePaie.getSursalaire();
-						livredePaie= new LivreDePaie(ctratpersonnel.getPersonnel().getMatricule(),ctratpersonnel.getPersonnel().getNom()+" "+ctratpersonnel.getPersonnel().getPrenom(), nbpart ,op, ctratpersonnel.getCategorie().getSalaireDeBase(),5000d, ctratpersonnel.getIndemniteLogement(),0d, 0d,ctratpersonnel,null,maperiode,listIndemniteBrut,listIndemniteNonBrut,listRetenueMutuelle,listGainsNet,listRetenueSociale);
-						livredePaie = new LivreDePaie(ctratpersonnel.getPersonnel().getMatricule(),ctratpersonnel.getPersonnel().getNom()+" "+ctratpersonnel.getPersonnel().getPrenom(), ctratpersonnel.getPersonnel().getNombrePart(), op, ctratpersonnel.getCategorie().getSalaireDeBase(),nouvSursal, ctratpersonnel.getIndemniteLogement(), 0d, 0d,ctratpersonnel,null,maperiode,listIndemniteBrut,listIndemniteNonBrut,listRetenueMutuelle,listGainsNet,listRetenueSociale);
+						livredePaie= new LivreDePaieQ(ctratpersonnel.getPersonnel().getMatricule(),ctratpersonnel.getPersonnel().getNom()+" "+ctratpersonnel.getPersonnel().getPrenom(), nbpart ,op, ctratpersonnel.getCategorie().getSalaireDeBase(),5000d, ctratpersonnel.getIndemniteLogement(),0d, 0d,ctratpersonnel,null,maperiode,listIndemniteBrut,listIndemniteNonBrut,listRetenueMutuelle,listGainsNet,listRetenueSociale);
+						livredePaie = new LivreDePaieQ(ctratpersonnel.getPersonnel().getMatricule(),ctratpersonnel.getPersonnel().getNom()+" "+ctratpersonnel.getPersonnel().getPrenom(), ctratpersonnel.getPersonnel().getNombrePart(), op, ctratpersonnel.getCategorie().getSalaireDeBase(),nouvSursal, ctratpersonnel.getIndemniteLogement(), 0d, 0d,ctratpersonnel,null,maperiode,listIndemniteBrut,listIndemniteNonBrut,listRetenueMutuelle,listGainsNet,listRetenueSociale);
 						//	System.out.println("*********************SECOND BULLETIN*"+i);
 						System.out.println("*SECOND BULLETIN#############-----------"+livredePaie.toString());
 						// i++;
@@ -577,8 +587,8 @@ private static final Logger logger = LoggerFactory.getLogger(BulletinPaieControl
 
 	@ResponseStatus(HttpStatus.OK)
 	@RequestMapping(value = "/calculalenvers", method = RequestMethod.POST)
-	public @ResponseBody LivreDePaie calculalenvers(@RequestParam(value="idPersonnel", required=true) Long id,@RequestParam(value="netApayer", required=true) Double valued,	Principal principal) {
-		LivreDePaie livredePaie = null;
+	public @ResponseBody LivreDePaieQ calculalenvers(@RequestParam(value="idPersonnel", required=true) Long id, @RequestParam(value="netApayer", required=true) Double valued, Principal principal) {
+		LivreDePaieQ livredePaie = null;
 		// List<ContratPersonnel> personnelListTrt = new ArrayList<ContratPersonnel>();
 		 ContratPersonnel ctratpersonnel=contratPersonnelRepository.findByPersonnelIdAndStatut(id, true);
 		    PlanningConge     planningConge = planningCongeRepository.findByContratPersonnelAndStatut(ctratpersonnel,true);
@@ -640,7 +650,7 @@ private static final Logger logger = LoggerFactory.getLogger(BulletinPaieControl
 					
 				} 
 			 
-		 livredePaie= new LivreDePaie(ctratpersonnel.getPersonnel().getMatricule(),ctratpersonnel.getPersonnel().getNom()+" "+ctratpersonnel.getPersonnel().getPrenom(), nbpart ,op, ctratpersonnel.getCategorie().getSalaireDeBase(),5000d, ctratpersonnel.getIndemniteLogement(),0d, 0d,ctratpersonnel,null,maperiode,listIndemniteBrut,listIndemniteNonBrut,listRetenueMutuelle,listGainsNet,listRetenueSociale);
+		 livredePaie= new LivreDePaieQ(ctratpersonnel.getPersonnel().getMatricule(),ctratpersonnel.getPersonnel().getNom()+" "+ctratpersonnel.getPersonnel().getPrenom(), nbpart ,op, ctratpersonnel.getCategorie().getSalaireDeBase(),5000d, ctratpersonnel.getIndemniteLogement(),0d, 0d,ctratpersonnel,null,maperiode,listIndemniteBrut,listIndemniteNonBrut,listRetenueMutuelle,listGainsNet,listRetenueSociale);
 				try {
 					int i=0;
 						for( i = 0; i < 20; i++){
@@ -649,8 +659,8 @@ private static final Logger logger = LoggerFactory.getLogger(BulletinPaieControl
 							nouvMontantBrutImp=Math.rint(valued*livredePaie.getBrutImposable()/livredePaie.getNetPayer());
 							nouvDiff=nouvMontantBrutImp-livredePaie.getBrutImposable();
 							nouvSursal=nouvDiff+livredePaie.getSursalaire();
-							livredePaie= new LivreDePaie(ctratpersonnel.getPersonnel().getMatricule(),ctratpersonnel.getPersonnel().getNom()+" "+ctratpersonnel.getPersonnel().getPrenom(), nbpart ,op, ctratpersonnel.getCategorie().getSalaireDeBase(),5000d, ctratpersonnel.getIndemniteLogement(),0d, 0d,ctratpersonnel,null,maperiode,listIndemniteBrut,listIndemniteNonBrut,listRetenueMutuelle,listGainsNet,listRetenueSociale);
-							livredePaie = new LivreDePaie(ctratpersonnel.getPersonnel().getMatricule(),ctratpersonnel.getPersonnel().getNom()+" "+ctratpersonnel.getPersonnel().getPrenom(), ctratpersonnel.getPersonnel().getNombrePart(), op, ctratpersonnel.getCategorie().getSalaireDeBase(),nouvSursal, ctratpersonnel.getIndemniteLogement(), 0d, 0d,ctratpersonnel,null,maperiode,listIndemniteBrut,listIndemniteNonBrut,listRetenueMutuelle,listGainsNet,listRetenueSociale);
+							livredePaie= new LivreDePaieQ(ctratpersonnel.getPersonnel().getMatricule(),ctratpersonnel.getPersonnel().getNom()+" "+ctratpersonnel.getPersonnel().getPrenom(), nbpart ,op, ctratpersonnel.getCategorie().getSalaireDeBase(),5000d, ctratpersonnel.getIndemniteLogement(),0d, 0d,ctratpersonnel,null,maperiode,listIndemniteBrut,listIndemniteNonBrut,listRetenueMutuelle,listGainsNet,listRetenueSociale);
+							livredePaie = new LivreDePaieQ(ctratpersonnel.getPersonnel().getMatricule(),ctratpersonnel.getPersonnel().getNom()+" "+ctratpersonnel.getPersonnel().getPrenom(), ctratpersonnel.getPersonnel().getNombrePart(), op, ctratpersonnel.getCategorie().getSalaireDeBase(),nouvSursal, ctratpersonnel.getIndemniteLogement(), 0d, 0d,ctratpersonnel,null,maperiode,listIndemniteBrut,listIndemniteNonBrut,listRetenueMutuelle,listGainsNet,listRetenueSociale);
 						//	System.out.println("*********************SECOND BULLETIN*"+i);
 							System.out.println("*SECOND BULLETIN#############-----------"+livredePaie.toString());
 					// i++;

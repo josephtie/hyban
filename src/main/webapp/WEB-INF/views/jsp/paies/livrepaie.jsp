@@ -155,7 +155,7 @@
 							<th data-field="mtregularisation"  data-align="center">Regularisation</th>
 							<th data-field="montantNetapayer"  data-align="center">Net a payer</th>
 							<th data-field="montanttotalbrut"   data-align="left">Total brut</th>
-							<th data-field="montantIs"  data-align="center">IS</th>
+							<th data-field="montantisPatronal"  data-align="center">IS</th>
 							<th data-field="montantTa"  data-align="center">TA</th>
 							<th data-field="montantFpc"  data-align="right">FPC</th>
 							<th data-field="prestationFamil" data-align="right">Prest familiale</th>
@@ -635,9 +635,10 @@
 							<th data-field="netRegulPayer"  data-align="center">Net a regul</th>
 							<th data-field="netapayer"  data-align="center">Net a payer</th>
 							<th data-field="totalbrut"   data-align="left">Total brut</th>
-							<th data-field="its"  data-align="center">IS</th>
+							<th data-field="isPatronal"  data-align="center">IS</th>
 							<th data-field="ta"  data-align="center">TA</th>
 							<th data-field="fpc"  data-align="right">FPC</th>
+							<th data-field="fpcregul"  data-align="right">FPC REGULL</th>
 							<th data-field="prestationFamiliale" data-align="right">Prest familiale</th>
 							<th data-field="accidentTravail" data-align="right">Acc de travail</th>
 							<th data-field="retraite" data-align="right">Retraite</th>
@@ -929,31 +930,46 @@ jQuery("#formMouvementConge").submit(function (e) {
     return false;
 });
 
-jQuery("#formGenerer").submit(function(e){
+// .off('submit') empêche l'exécution multiple de l'alerte
+jQuery("#formGenerer").off('submit').on('submit', function(e) {
 	//alert('bonjour');
 	e.preventDefault();
 	periodeID='${activeMoisId}';
 	jQuery('#idPeriode').val(periodeID);
 	jQuery('#idPeriode1').val(periodeID);
 	jQuery('#idperiod').val(periodeID);
-
+   // Désactive le bouton de soumission pour éviter les doubles clics
+    var $btnSubmit = jQuery(this).find('button[type="submit"], input[type="submit"]');
 	jQuery.ajax({
         type: "GET",
         url: contextPath + "/paie/savebullPersonnel",
         cache: false,
 		timeout: 1800000, // 15 minutes (en ms)
         data: {id: '${activeMoisId}'},
+        beforeSend: function() {
+                $btnSubmit.prop("disabled", true);
+                jQuery("#rhpModal .modal-footer span").addClass('loader');
+        },
         success: function (response) {
             if (response.result == "success") {
       
             	jQuery("#rhpModal").modal('hide');            	
-            	jQuery("#rhpModalValider").modal();
+            	jQuery("#rhpModalValider").modal('hide');
+
+            	// 2. On nettoie manuellement le fond gris si Bootstrap reste bloqué
+                    jQuery('.modal-backdrop').remove();
+                    jQuery('body').removeClass('modal-open');
+            	 setTimeout(function() {
+                                    alert("Opération terminée avec succès");
+                                    // Rafraîchissement du tableau ici si nécessaire :
+                                    // jQuery('#tableliv').bootstrapTable('refresh');
+                                }, 300);
 
 				// 1. Utiliser contextPath (comme plus haut) au lieu de baseUrl
 				// 2. Remplacer par l'URL qui retourne le JSON du tableau (ex: /paie/getLivresPaie)
-				var urlTableau = contextPath + '/paie/savebullPersonnel?id=' + periodeID;
-				console.log("Rafraîchissement du tableau sur :", urlTableau);
-				jQuery('#tableliv').bootstrapTable('refresh', { url: urlTableau });
+		//		var urlTableau = contextPath + '/paie/savebullPersonnel?id=' + periodeID;
+			//	console.log("Rafraîchissement du tableau sur :", urlTableau);
+			//	jQuery('#tableliv').bootstrapTable('refresh', { url: urlTableau });
             //	jQuery ('#tableliv').bootstrapTable ('refresh', {  url: baseUrl +'/paie/savebullPersonnel?id='+ jQuery('#idPeriode').val()});
             }
             else if(response.result == "erreur_champ_obligatoire"){

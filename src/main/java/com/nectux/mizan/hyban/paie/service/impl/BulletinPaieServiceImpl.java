@@ -31,6 +31,7 @@ import com.nectux.mizan.hyban.personnel.entity.Personnel;
 import com.nectux.mizan.hyban.personnel.repository.ContratPersonnelRepository;
 import com.nectux.mizan.hyban.personnel.repository.PersonnelRepository;
 //import com.nectux.mizan.hyban.utils.GenericSpecifications;
+import com.nectux.mizan.hyban.utils.Erreur;
 import com.nectux.mizan.hyban.utils.PrintLs;
 import com.nectux.mizan.hyban.utils.ProvisionConge;
 import org.apache.logging.log4j.LogManager;
@@ -41,7 +42,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
-import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -456,7 +456,7 @@ public class BulletinPaieServiceImpl implements BulletinPaieService {
 		    	}
 		    	
 		    	   BulletinPaie	 bulletinpaiePrec=new BulletinPaie();			     
-			     bulletinpaiePrec=bulletinPaieRepository.findByBulletinAndPersonnelCloture(ctratpersonnellz.getPersonnel().getId(), periodePaieActif.getId()-1L);
+			     bulletinpaiePrec=bulletinPaieRepository.findByBulletinAndPersonnelCloture(ctratpersonnellz.getPersonnel().getId(), periodePaieActif.getId()-1L).get(0);
 			     int countbull=0;
 			     countbull=bulletinPaieRepository.findNbrebulletinTrueCount(ctratpersonnellz.getId());
 			     
@@ -467,7 +467,7 @@ public class BulletinPaieServiceImpl implements BulletinPaieService {
 				/* LivreDePaie livrePaiecalY = new LivreDePaie();
 				 livrePaiecalY =calculbullFirst(ctratpersonnellz, periodePaieActif,op);*/
 		    	  LivreDePaie livrePaiecalR = new LivreDePaie();
-		    	  LivreDePaie livrePaiecal = null;  LivreDePaie livrePaiecalNow = null;
+		    	  LivreDePaieQ livrePaiecal = null;  LivreDePaieQ livrePaiecalNow = null;
 		    	
 		    //		 livrePaiecal = new LivreDePaie(ctratpersonnellz.getPersonnel().getMatricule(),ctratpersonnellz.getPersonnel().getNom()+" "+ctratpersonnellz.getPersonnel().getPrenom(), ctratpersonnellz.getPersonnel().getNombrePart(), op, ctratpersonnellz.getCategorie().getSalaireDeBase(),5000d, ctratpersonnellz.getIndemniteLogement(),0d, 0d,ctratpersonnellz,null,periodePaieActif);	 
 				     List<PrimePersonnel> listIndemniteBrut=new ArrayList<PrimePersonnel>();
@@ -573,7 +573,7 @@ public class BulletinPaieServiceImpl implements BulletinPaieService {
 			     detailsbull.setTempsOfpresence(livrePaiecalR.getTempspresence());
 			     detailsbull.setMoisOfpresence(livrePaiecalR.getMoisdepresence());
 			     BulletinPaie	 bulletinpaiePrecLev2=new BulletinPaie();
-			    bulletinpaiePrecLev2=bulletinPaieRepository.findByBulletinAndPersonnelCloture(ctratpersonnellz.getPersonnel().getId(), periodePaieActif.getId()-2L);
+			    bulletinpaiePrecLev2=bulletinPaieRepository.findByBulletinAndPersonnelCloture(ctratpersonnellz.getPersonnel().getId(), periodePaieActif.getId()-2L).get(0);
 			    if(bulletinpaiePrecLev2==null){
 
 				}
@@ -710,356 +710,304 @@ public class BulletinPaieServiceImpl implements BulletinPaieService {
 				.sum();
 	}
 
-
-
-
 	@Transactional
 	public LivreDePaieDTO genererOptimiseMois1(Pageable pageable, Long idPeriode) {
 		logger.info(">>>>> DÉBUT DE GÉNÉRATION DU BULLETIN [PÉRIODE : {}]", idPeriode);
 		long startTime = System.currentTimeMillis();
 
 		LivreDePaieDTO livreDEPaieList = new LivreDePaieDTO();
-	   livredepaieList = new ArrayList<LivreDePaie>();
+		livredepaieList = new ArrayList<LivreDePaie>();
+		List<Erreur> erreurs = new ArrayList<>();
 
-		// 1️⃣ Précharger la période
+		// 1️⃣ Période
 		PeriodePaie periodePaieActif = periodePaieRepository.findById(idPeriode)
 				.orElseThrow(() -> new EntityNotFoundException("PériodePaie not found: " + idPeriode));
 
-		// 2️⃣ Précharger tout le personnel actif
-		//List<Personnel> personnelList = personnelRepository.findByStatutAndRetraitEffectOrderByNomAsc(true, false);
+		// 2️⃣ Contrats actifs
+		List<ContratPersonnel> lescontrats = contratPersonnelRepository
+				.findByStatutTrueAndDepartFalseOrderByPersonnelNomAscPersonnelPrenomAsc();
 
-		// 3️⃣ Précharger tous les contrats actifs
-		//List<ContratPersonnel> contrats = contratPersonnelRepository.findLastByStatutTrue();
-// 4️⃣ Créer une Map des contrats uniquement pour le personnel actif
-      //  Map<Long, ContratPersonnel> contratParPersonnel = contrats.stream()
-      //          .filter(c -> personnelList.contains(c.getPersonnel()))
-      //          .collect(Collectors.toMap(c -> c.getPersonnel().getId(), c -> c));
-//        Map<Long, ContratPersonnel> contratParPersonnel = contrats.stream()
-//                .filter(c -> c.getPersonnel().getStatut() && !c.getPersonnel().getRetraitEffect())
-//                .collect(Collectors.toMap(c -> c.getPersonnel().getId(), c -> c));
-//		Map<Long, ContratPersonnel> contratParPersonnel = contrats.stream()
-//				.collect(Collectors.toMap(c -> c.getPersonnel().getId(), c -> c));
-
-
-// 2️⃣ Précharger les IDs du personnel actif (plus rapide et fiable que .contains() sur l'objet)
-		Set<Long> activePersonnelIds = personnelRepository.findByStatutAndRetraitEffectOrderByNomAsc(true, false)
-				.stream()
-				.map(Personnel::getId)
-				.collect(Collectors.toSet());
-
-// 3️⃣ Précharger tous les contrats actifs
-		List<ContratPersonnel> lescontrats = contratPersonnelRepository.findByStatutTrueAndDepartFalse();
-
-//// 4️⃣ Filtrer les contrats actifs appartenant à un personnel actif
-//		Map<Long, ContratPersonnel> contratParPersonnel = lescontrats.stream()
-//				.filter(c -> c.getPersonnel() != null && activePersonnelIds.contains(c.getPersonnel().getId()))
-//				.collect(Collectors.toMap(
-//						c -> c.getPersonnel().getId(),
-//						c -> c,
-//						(existing, replacement) -> existing // Évite un crash si un employé a 2 contrats actifs
-//				));
-
-
-		// 4️⃣ Précharger les primes
-		List<PrimePersonnel> primes = primePersonnelRepository.findByPeriodePaieId(idPeriode);
-		Map<Long, List<PrimePersonnel>> primesParPersonnel = primes.stream()
+		// 3️⃣ Primes
+		Map<Long, List<PrimePersonnel>> primesParPersonnel = primePersonnelRepository
+				.findByPeriodePaieId(idPeriode).stream()
 				.collect(Collectors.groupingBy(p -> p.getContratPersonnel().getPersonnel().getId()));
 
-		// 5️⃣ Précharger les echelonnements
-		List<Echelonnement> echelonnements = echelonnementRepository.findByPeriodePaieId(idPeriode);
-        Map<Long, List<Echelonnement>> echelParPersonnel = echelonnements.stream()
-                .filter(e -> e.getPretPersonnel() != null
-                        && e.getPretPersonnel().getPersonnel() != null)
-                .collect(Collectors.groupingBy(
-                        e -> e.getPretPersonnel().getPersonnel().getId()
-                ));
-//		Map<Long, List<Echelonnement>> echelParPersonnel = echelonnements.stream()
-//				.collect(Collectors.groupingBy(e -> e.getPretPersonnel().getPersonnel().getId()));
+		// 4️⃣ Échelonnements
+		Map<Long, List<Echelonnement>> echelParPersonnel = echelonnementRepository
+				.findByPeriodePaieId(idPeriode).stream()
+				.filter(e -> e.getPretPersonnel() != null && e.getPretPersonnel().getPersonnel() != null)
+				.collect(Collectors.groupingBy(e -> e.getPretPersonnel().getPersonnel().getId()));
 
-		// 6️⃣ Précharger les bulletins existants pour cumul
-		List<BulletinPaie> bulletinsExistants = bulletinPaieRepository
-				.findByPeriodePaieAnneeIdAndClotureTrue(periodePaieActif.getAnnee().getId());
-		Map<Long, List<BulletinPaie>> bulletinsParPersonnel = bulletinsExistants.stream()
+		// 5️⃣ Bulletins clôturés de l'année (cumuls)
+		Map<Long, List<BulletinPaie>> bulletinsParPersonnel = bulletinPaieRepository
+				.findByPeriodePaieAnneeIdAndClotureTrue(periodePaieActif.getAnnee().getId()).stream()
 				.collect(Collectors.groupingBy(b -> b.getContratPersonnel().getPersonnel().getId()));
 
-		// 7️⃣ Précharger les temps effectifs
-		List<TempEffectif> allTempEffectif = tempeffectifRepository.findByPeriodePaieId(idPeriode);
-        Map<Long, TempEffectif> tempEffectifParPersonnel = allTempEffectif.stream()
-                .filter(t -> t.getPersonnel() != null)
-                .collect(Collectors.toMap(
-                        t -> t.getPersonnel().getId(),
-                        t -> t
-                ));
-//		Map<Long, TempEffectif> tempEffectifParPersonnel = allTempEffectif.stream()
-//				.collect(Collectors.toMap(t -> t.getPersonnel().getId(), t -> t));
+		// 6️⃣ Temps effectifs (un doublon ne fait plus planter la génération)
+		Map<Long, TempEffectif> tempEffectifParPersonnel = tempeffectifRepository
+				.findByPeriodePaieId(idPeriode).stream()
+				.filter(t -> t.getPersonnel() != null)
+				.collect(Collectors.toMap(
+						t -> t.getPersonnel().getId(),
+						t -> t,
+						(a, b) -> {
+							logger.warn("DOUBLON temps effectif, personnel id={}", a.getPersonnel().getId());
+							return a;
+						}));
 
+		// 7️⃣ Traitement de chaque contrat
+		int total = lescontrats.size();
 
-            // Récupérer tous les plannings actifs pour les contrats
-		List<PlanningConge> allPlanningConge = planningCongeRepository.findByStatutTrue();
-		Map<Long, PlanningConge> planningParContrat = allPlanningConge.stream()
-				.collect(Collectors.toMap(p -> p.getContratPersonnel().getId(), p -> p));
-
-
-	
-		// 7️⃣ Traiter chaque personnel
-		for (ContratPersonnel contrat : lescontrats) {
+		for (int i = 0; i < total; i++) {
+			ContratPersonnel contrat = lescontrats.get(i);
+			if (contrat == null || contrat.getPersonnel() == null) {
+				Erreur derrrer=new Erreur();derrrer.setCode(Integer.parseInt("Ligne " + (i + 1)));derrrer.setMessage(" : contrat ou personnel absent");
+				erreurs.add(derrrer);
+				continue;
+			}
 
 			Personnel person = contrat.getPersonnel();
 			Long personnelId = person.getId();
-			if (contrat == null) continue;
+			String etape = "initialisation";
 
-			LivreDePaie livrePaie = new LivreDePaie();
+			logger.info("[{}/{}] EN COURS TRT : contrat id={}, {} {} (matricule {})",
+					i + 1, total, contrat.getId(),
+					person.getNom(), person.getPrenom(), person.getMatricule());
 
-			// 🔹 Ancienneté
-			long anneesAnciennete = ChronoUnit.YEARS.between(
-					contrat.getPersonnel().getDateArrivee().toInstant().atZone(ZoneId.systemDefault()).toLocalDate(),
-					LocalDate.now()
-			);
-			int anciennete = (int) (anneesAnciennete + contrat.getAncienneteInitial());
-			int op = anciennete < 2 ? 0 : Math.min(anciennete, 25);
+			if (i + 1 < total) {
+				ContratPersonnel suivant = lescontrats.get(i + 1);
+				if (suivant != null && suivant.getPersonnel() != null) {
+					Personnel p = suivant.getPersonnel();
+					logger.info("[{}/{}] PROCHAIN : contrat id={}, {} {} (matricule {})",
+							i + 2, total, suivant.getId(),
+							p.getNom(), p.getPrenom(), p.getMatricule());
+				}
+			} else {
+				logger.info("Dernier contrat à traiter.");
+			}
 
-			// 🔹 Nombre de parts
-			float nbPart = calculNbrepart(person.getNombrEnfant(), person);
+			try {
+				etape = "ancienneté";
+				long anneesAnciennete = ChronoUnit.YEARS.between(
+						person.getDateArrivee().toInstant().atZone(ZoneId.systemDefault()).toLocalDate(),
+						LocalDate.now());
+				int anciennete = (int) (anneesAnciennete + contrat.getAncienneteInitial());
+				int op = anciennete < 2 ? 0 : Math.min(anciennete, 25);
 
-			// 🔹 Primes et retenues
-			List<PrimePersonnel> primesPers = primesParPersonnel.getOrDefault(person.getId(), Collections.emptyList());
-			List<PrimePersonnel> listIndemniteBrut = new ArrayList<>();
-			List<PrimePersonnel> listIndemniteNonBrut = new ArrayList<>();
-			List<PrimePersonnel> listRetenueMutuelle = new ArrayList<>();
-			List<PrimePersonnel> listRetenueSociale = new ArrayList<>();
-			List<PrimePersonnel> listGainsNet = new ArrayList<>();
+				etape = "nombre de parts";
+				float nbPart = calculNbrepart(person.getNombrEnfant(), person);
 
-			for (PrimePersonnel kprme : primesPers) {
-				switch (kprme.getPrime().getEtatImposition()) {
-					case 1 -> listIndemniteBrut.add(kprme);
-					case 2 -> listIndemniteNonBrut.add(kprme);
-					case 3 -> {
-						listIndemniteBrut.add(kprme);
-						listIndemniteNonBrut.add(kprme);
+				etape = "primes et retenues";
+				List<PrimePersonnel> listIndemniteBrut = new ArrayList<>();
+				List<PrimePersonnel> listIndemniteNonBrut = new ArrayList<>();
+				List<PrimePersonnel> listRetenueMutuelle = new ArrayList<>();
+				List<PrimePersonnel> listRetenueSociale = new ArrayList<>();
+				List<PrimePersonnel> listGainsNet = new ArrayList<>();
+
+				for (PrimePersonnel kprme : primesParPersonnel.getOrDefault(personnelId, Collections.emptyList())) {
+					switch (kprme.getPrime().getEtatImposition()) {
+						case 1 -> listIndemniteBrut.add(kprme);
+						case 2 -> listIndemniteNonBrut.add(kprme);
+						case 3 -> {
+							listIndemniteBrut.add(kprme);
+							listIndemniteNonBrut.add(kprme);
+						}
+						case 4 -> listRetenueMutuelle.add(kprme);
+						case 5 -> listGainsNet.add(kprme);
+						case 6 -> listRetenueSociale.add(kprme);
 					}
-					case 4 -> listRetenueMutuelle.add(kprme);
-					case 5 -> listGainsNet.add(kprme);
-					case 6 -> listRetenueSociale.add(kprme);
-				}
-			}
-
-			// 🔹 Echelonnements
-			List<Echelonnement> echelsPers = echelParPersonnel.getOrDefault(person.getId(), Collections.emptyList());
-			double somAvance = 0D;
-			double somPretAlios = 0D;
-
-          // Marquer les échelonnements comme payés directement en mémoire
-			for (Echelonnement e : echelsPers) {
-				long pretId = e.getPretPersonnel().getPret().getId();
-				if (pretId == 2L) { // AVANCE
-					somAvance += e.getMontant();
-					e.setPaye(true);
-				} else if (pretId == 1L || pretId == 3L) { // PRET ALOES
-					somPretAlios += e.getMontant();
-					e.setPaye(true);
-				}
-			}
-			if (!echelsPers.isEmpty()) {
-				echelonnementRepository.saveAll(echelsPers);
-			}
-//			double somAvance = echelsPers.stream()
-//					.filter(e -> e.getPretPersonnel().getPret().getId() == 2L)
-//					.mapToDouble(Echelonnement::getMontant).sum();
-//			double somPretAlios = echelsPers.stream()
-//					.filter(e -> e.getPretPersonnel().getPret().getId() == 1L || e.getPretPersonnel().getPret().getId() == 3L)
-//					.mapToDouble(Echelonnement::getMontant).sum();
-
-			int countbull=0;
-			countbull=bulletinPaieRepository.findNbrebulletinTrueCount(contrat.getId());
-
-			PlanningConge planningConge = planningParContrat.get(contrat.getId());
-
-			TempEffectif tpeff=tempEffectifParPersonnel.get(person.getId());
-
-
-			BulletinPaie	 bulletinpaiePrec=new BulletinPaie();
-			bulletinpaiePrec=bulletinPaieRepository.findByBulletinAndPersonnelCloture(contrat.getPersonnel().getId(), periodePaieActif.getId()-1L);
-
-			LivreDePaie livrePaiecalR = new LivreDePaie();
-
-			if(countbull==0){
-
-				Float nbpart=calculNbrepart(person.getNombrEnfant(),person);
-
-				 livrePaiecalR = new LivreDePaie(contrat.getPersonnel().getMatricule(),contrat.getPersonnel().getNom()+" "+contrat.getPersonnel().getPrenom(),nbpart , op, contrat.getCategorie().getSalaireDeBase(),contrat.getSursalaire(), contrat.getIndemniteLogement(),0d, 0d,contrat,null,periodePaieActif,listIndemniteBrut,listIndemniteNonBrut,listRetenueMutuelle,listGainsNet,listRetenueSociale);
-
-				if ( tpeff==null){
-					livrePaiecalR = new LivreDePaie(contrat.getPersonnel().getMatricule(),contrat.getPersonnel().getNom()+" "+contrat.getPersonnel().getPrenom(), nbpart ,op, contrat.getCategorie().getSalaireDeBase(),contrat.getSursalaire(), contrat.getIndemniteLogement(),somAvance, somPretAlios,contrat,null,periodePaieActif,listIndemniteBrut,listIndemniteNonBrut,listRetenueMutuelle,listGainsNet,listRetenueSociale);
-				}else{
-					livrePaiecalR = new LivreDePaie(contrat.getPersonnel().getMatricule(),contrat.getPersonnel().getNom()+" "+contrat.getPersonnel().getPrenom(),nbpart, op, contrat.getCategorie().getSalaireDeBase(),contrat.getSursalaire(), contrat.getIndemniteLogement(),somAvance, somPretAlios,contrat,tpeff,periodePaieActif,listIndemniteBrut,listIndemniteNonBrut,listRetenueMutuelle,listGainsNet,listRetenueSociale);
 				}
 
-			}else{
+				etape = "échelonnements";
+				List<Echelonnement> echelsPers = echelParPersonnel.getOrDefault(personnelId, Collections.emptyList());
+				List<Echelonnement> aPayer = new ArrayList<>();
+				double somAvance = 0D;
+				double somPretAlios = 0D;
 
-				System.out.println("########################################### DATE D'ARRIVEE ###########################"+contrat.getPersonnel().getDateArrivee());
-				int op1= Anciennet(contrat.getPersonnel().getDateArrivee()) +contrat.getAncienneteInitial();
-				System.out.println("########################################### Anciennete ###########################"+op1);
-                System.out.println("########################################### Personnel ###########################"+person.toString());
-				Float nbpart1=calculNbrepart(person.getNombrEnfant(),person);
-                System.out.println("########################################### Personnel nbre de part  ########################### "+nbpart1);
-
-				List<BulletinPaie> monbull=bulletinPaieRepository.findTop1ByContratPersonnelOrderByIdDesc(contrat);
-				if(monbull.size()==0){} else{
-					if ( tpeff==null){
-						livrePaiecalR = new LivreDePaie(contrat.getPersonnel().getMatricule(),contrat.getPersonnel().getNom()+" "+contrat.getPersonnel().getPrenom(), nbpart1, op, contrat.getCategorie().getSalaireDeBase(),contrat.getSursalaire(), contrat.getIndemniteLogement(),somAvance, somPretAlios,contrat,null,periodePaieActif,listIndemniteBrut,listIndemniteNonBrut,listRetenueMutuelle,listGainsNet,listRetenueSociale);
-					}else{
-
-						livrePaiecalR = new LivreDePaie(contrat.getPersonnel().getMatricule(),contrat.getPersonnel().getNom()+" "+contrat.getPersonnel().getPrenom(),  nbpart1, op, contrat.getCategorie().getSalaireDeBase(),contrat.getSursalaire(), contrat.getIndemniteLogement(),somAvance, somPretAlios,contrat,tpeff,periodePaieActif,listIndemniteBrut,listIndemniteNonBrut,listRetenueMutuelle,listGainsNet,listRetenueSociale);
-
+				for (Echelonnement e : echelsPers) {
+					long pretId = e.getPretPersonnel().getPret().getId();
+					if (pretId == 2L) { // AVANCE
+						somAvance += e.getMontant();
+						aPayer.add(e);
+					} else if (pretId == 1L || pretId == 3L) { // PRÊT ALIOS
+						somPretAlios += e.getMontant();
+						aPayer.add(e);
 					}
-
-				}
-			}
-            livrePaiecalR.setNetRegulPayer(livrePaiecalR.getNetRegulPayer());
-			livrePaiecalR.setPeriodePaie(periodePaieActif);
-			livrePaiecalR.setCMUPatronal(livrePaiecalR.getCMUPatronal());
-			livrePaiecalR.setCMUSalarial(livrePaiecalR.getCMUPatronal());
-			livrePaiecalR.setContratPersonnel(contrat);
-			livrePaiecalR.setJourTravail(livrePaiecalR.getJourTravail());
-			livrePaiecalR.setTemptravail(livrePaiecalR.getTemptravail());
-
-			// 🔹 Bulletin
-			BulletinPaie detailsBull = new BulletinPaie();
-			detailsBull.setJourTravail(livrePaiecalR.getJourTravail());
-			detailsBull.setTemptravail(livrePaiecalR.getTemptravail());
-			detailsBull.setAnciennete(livrePaiecalR.getAnciennete());
-			detailsBull.setSalairbase(livrePaiecalR.getSalaireBase());
-			detailsBull.setSursalaire(livrePaiecalR.getSursalaire());
-			detailsBull.setPrimeanciennete(livrePaiecalR.getPrimeAnciennete());
-			detailsBull.setIndemnitelogement(livrePaiecalR.getIndemniteLogement());
-			detailsBull.setBrutImposable(livrePaiecalR.getBrutImposable());
-			detailsBull.setBasecnps(livrePaiecalR.getBasecnps());
-			detailsBull.setIts(livrePaiecalR.getIts());
-			detailsBull.setCn(livrePaiecalR.getCn());
-			detailsBull.setIgr(livrePaiecalR.getIgr());
-			detailsBull.setTotalretenuefiscal(livrePaiecalR.getTotalRetenueFiscale());
-			detailsBull.setCnps(livrePaiecalR.getCnps());
-			detailsBull.setAutreIndemImposable(livrePaiecalR.getAutreIndemImposable());
-			detailsBull.setAutreImposable(livrePaiecalR.getAutreImposable());
-			detailsBull.setCongeAc(false);
-
-			if(bulletinpaiePrec==null){
-
-				detailsBull.setTempsOfpresence(livrePaiecalR.getTempspresence());
-				detailsBull.setMoisOfpresence(livrePaiecalR.getMoisdepresence());
-				BulletinPaie	 bulletinpaiePrecLev2=new BulletinPaie();
-				bulletinpaiePrecLev2=bulletinPaieRepository.findByBulletinAndPersonnelCloture(contrat.getPersonnel().getId(), periodePaieActif.getId()-2L);
-				if(bulletinpaiePrecLev2==null){}
-				else{
-					if(bulletinpaiePrecLev2.getCongeAc()==true){
-						detailsBull.setTempsOfpresence(0);
-						detailsBull.setMoisOfpresence(0);
-					}
-
 				}
 
+				etape = "comptage des bulletins";
+				int countbull = bulletinPaieRepository.findNbrebulletinTrueCount(contrat.getId());
 
-			}else{
+				etape = "bulletin clôturé N-1";
+				BulletinPaie bulletinpaiePrec =
+						dernierBulletinCloture(personnelId, periodePaieActif.getId() - 1L);
 
-				if(bulletinpaiePrec.getCongeAc()==true){
+				etape = "calcul du livre de paie";
+				TempEffectif tpeff = tempEffectifParPersonnel.get(personnelId);
+				LivreDePaie livrePaiecalR = new LivreDePaie();
+
+				if (countbull == 0
+						|| !bulletinPaieRepository.findTop1ByContratPersonnelOrderByIdDesc(contrat).isEmpty()) {
+					livrePaiecalR = new LivreDePaie(person.getMatricule(),
+							person.getNom() + " " + person.getPrenom(), nbPart, op,
+							contrat.getCategorie().getSalaireDeBase(), contrat.getSursalaire(),
+							contrat.getIndemniteLogement(), somAvance, somPretAlios, contrat, tpeff,
+							periodePaieActif, listIndemniteBrut, listIndemniteNonBrut,
+							listRetenueMutuelle, listGainsNet, listRetenueSociale);
+				}
+
+				livrePaiecalR.setPeriodePaie(periodePaieActif);
+				livrePaiecalR.setCMUSalarial(livrePaiecalR.getCMUPatronal()); // à vérifier
+				livrePaiecalR.setContratPersonnel(contrat);
+				livrePaiecalR.setIs(livrePaiecalR.getIs());
+				etape = "construction du bulletin";
+				BulletinPaie detailsBull = new BulletinPaie();
+				detailsBull.setJourTravail(livrePaiecalR.getJourTravail());
+				detailsBull.setTemptravail(livrePaiecalR.getTemptravail());
+				detailsBull.setPrimeanciennete(livrePaiecalR.getPrimeAnciennete());
+				detailsBull.setBrutImposable(livrePaiecalR.getBrutImposable());
+				detailsBull.setBasecnps(livrePaiecalR.getBasecnps());
+				detailsBull.setIts(livrePaiecalR.getIts());
+				detailsBull.setIsPatronal(livrePaiecalR.getIs());
+				detailsBull.setCn(livrePaiecalR.getCn());
+				detailsBull.setIgr(livrePaiecalR.getIgr());
+				detailsBull.setIsPatronal(livrePaiecalR.getIs());
+
+				detailsBull.setTotalretenuefiscal(livrePaiecalR.getTotalRetenueFiscale());
+				detailsBull.setCnps(livrePaiecalR.getCnps());
+				detailsBull.setAutreIndemImposable(livrePaiecalR.getAutreIndemImposable());
+				detailsBull.setAutreImposable(livrePaiecalR.getAutreImposable());
+				detailsBull.setCongeAc(false);
+
+				etape = "temps de présence (N-1 / N-2)";
+				boolean retourConge;
+				if (bulletinpaiePrec != null) {
+					retourConge = Boolean.TRUE.equals(bulletinpaiePrec.getCongeAc());
+				} else {
+					BulletinPaie precN2 =
+							dernierBulletinCloture(personnelId, periodePaieActif.getId() - 2L);
+					retourConge = precN2 != null && Boolean.TRUE.equals(precN2.getCongeAc());
+				}
+				if (retourConge) {
 					detailsBull.setTempsOfpresence(0);
 					detailsBull.setMoisOfpresence(0);
-				}else{
+				} else {
 					detailsBull.setTempsOfpresence(livrePaiecalR.getTempspresence());
-					detailsBull.setMoisOfpresence((livrePaiecalR.getMoisdepresence()));
+					detailsBull.setMoisOfpresence(livrePaiecalR.getMoisdepresence());
 				}
+
+				detailsBull.setNombrePart(nbPart);
+				detailsBull.setAnciennete(op);
+				detailsBull.setSalairbase(livrePaiecalR.getSalaireBase());
+				detailsBull.setSursalaire(livrePaiecalR.getSursalaire());
+				detailsBull.setIndemnitelogement(livrePaiecalR.getIndemniteLogement());
+
+				etape = "cumuls";
+				List<BulletinPaie> bulletinsPers =
+						bulletinsParPersonnel.getOrDefault(personnelId, Collections.emptyList());
+				double cumulIgr = bulletinsPers.stream().mapToDouble(b -> safeDouble(b.getIgr())).sum()
+						+ safeDouble(livrePaiecalR.getIgr());
+				double cumulIts = bulletinsPers.stream().mapToDouble(b -> safeDouble(b.getIts())).sum()
+						+ safeDouble(livrePaiecalR.getIts());
+				double cumulCn = bulletinsPers.stream().mapToDouble(b -> safeDouble(b.getCn())).sum()
+						+ safeDouble(livrePaiecalR.getCn());
+				double cumulCnps = bulletinsPers.stream().mapToDouble(b -> safeDouble(b.getCnps())).sum()
+						+ safeDouble(livrePaiecalR.getCnps());
+				double cumulNet = bulletinsPers.stream().mapToDouble(b -> safeDouble(b.getNetapayer())).sum()
+						+ safeDouble(livrePaiecalR.getNetPayer());
+
+				detailsBull.setCumulIgr(cumulIgr);
+				detailsBull.setCumulIts(cumulIts);
+				detailsBull.setCumulCn(cumulCn);
+				detailsBull.setCumulCnpsSal(cumulCnps);
+				detailsBull.setCumulSalaireNet(cumulNet);
+				detailsBull.setCumulRetenueNet(safeSum(cumulIgr, cumulIts, cumulCn, cumulCnps));
+
+				etape = "finalisation du bulletin";
+				detailsBull.setAvanceetacompte(livrePaiecalR.getAvceAcpte());
+				detailsBull.setPretaloes(livrePaiecalR.getPretAlios());
+				detailsBull.setCMUPatronal(livrePaiecalR.getCMUPatronal());
+				detailsBull.setCMUSalarial(livrePaiecalR.getCMUSalarial());
+				detailsBull.setCarec(livrePaiecalR.getCarec());
+				detailsBull.setTotalretenue(livrePaiecalR.getTotalRetenue());
+				detailsBull.setIndemniteRepresentation(livrePaiecalR.getIndemniteRepresentation());
+				detailsBull.setIndemniteTransport(livrePaiecalR.getIndemniteTransport());
+				detailsBull.setAutreNonImposable(livrePaiecalR.getAutreNonImposable());
+				detailsBull.setBrutNonImposable(livrePaiecalR.getBrutNonImposable());
+				detailsBull.setIndemniteRespons(livrePaiecalR.getIndemniteResponsabilte());
+				detailsBull.setIndemniteTransportImp(livrePaiecalR.getIndemniteTransportImp());
+				detailsBull.setRegularisation(livrePaiecalR.getRegularisation());
+				detailsBull.setAutrePrelevement(livrePaiecalR.getAutrePrelevment());
+				detailsBull.setNetapayer(livrePaiecalR.getNetPayer());
+				detailsBull.setNetRegulPayer(livrePaiecalR.getNetRegulPayer());
+				detailsBull.setTotalbrut(livrePaiecalR.getTotalBrut());
+				detailsBull.setImpotSalaire(livrePaiecalR.getIs());
+				detailsBull.setTa(livrePaiecalR.getTa());
+				detailsBull.setFpc(livrePaiecalR.getFpc());
+				detailsBull.setFpcregul(livrePaiecalR.getFpcregul());
+				detailsBull.setPrestationFamiliale(livrePaiecalR.getPrestationFamiliale());
+				detailsBull.setAccidentTravail(livrePaiecalR.getAccidentTravail());
+				detailsBull.setRetraite(livrePaiecalR.getRetraite());
+				detailsBull.setTotalpatronal(livrePaiecalR.getTotalPatronal());
+				detailsBull.setTotalmassesalarial(livrePaiecalR.getTotalMasseSalariale());
+				detailsBull.setRetenueSociiale(livrePaiecalR.getRetenueSociiale());
+				detailsBull.setCalculer(true);
+				detailsBull.setCloture(false);
+				detailsBull.setPeriodePaie(periodePaieActif);
+				detailsBull.setContratPersonnel(contrat);
+				livrePaiecalR.setBullpaie(detailsBull);
+
+				// Marqués payés seulement si tout le calcul a réussi
+				etape = "marquage des échelonnements";
+				if (!aPayer.isEmpty()) {
+					aPayer.forEach(e -> e.setPaye(true));
+					echelonnementRepository.saveAll(aPayer);
+				}
+
+				livredepaieList.add(livrePaiecalR);
+
+			} catch (Exception ex) {
+				Erreur goerreur=new Erreur();
+				String message = String.format("Matricule %s (%s %s, id=%d), étape [%s] : %s",
+						person.getMatricule(), person.getNom(), person.getPrenom(),
+						personnelId, etape, ex.toString());
+				goerreur.setMessage(message);
+				goerreur.setCode(200);
+				logger.error(message, ex);
+				erreurs.add(goerreur);
 			}
-			detailsBull.setNombrePart(nbPart);
-			detailsBull.setAnciennete(op);
-			detailsBull.setSalairbase(livrePaiecalR.getSalaireBase());
-			detailsBull.setSursalaire(livrePaiecalR.getSursalaire());
-			detailsBull.setIndemnitelogement(livrePaiecalR.getIndemniteLogement());
-			detailsBull.setAvanceetacompte(somAvance);
-			detailsBull.setPretaloes(somPretAlios);
-
-			// 🔹 Cumul des bulletins précédents
-			List<BulletinPaie> bulletinsPers = bulletinsParPersonnel.getOrDefault(person.getId(), Collections.emptyList());
-			double cumulIgr = bulletinsPers.stream().mapToDouble(b -> safeDouble(b.getIgr())).sum();
-			double cumulIts = bulletinsPers.stream().mapToDouble(b -> safeDouble(b.getIts())).sum();
-			double cumulCn = bulletinsPers.stream().mapToDouble(b -> safeDouble(b.getCn())).sum();
-			double cumulCnps = bulletinsPers.stream().mapToDouble(b -> safeDouble(b.getCnps())).sum();
-			double cumulNet = bulletinsPers.stream().mapToDouble(b -> safeDouble(b.getNetapayer())).sum();
-
-			// 🔹 Ajouter le mois courant
-
-
-			cumulIgr += safeDouble(livrePaiecalR.getIgr() );
-			cumulIts += safeDouble(livrePaiecalR.getIts());
-			cumulCn += safeDouble(livrePaiecalR.getCn());
-			cumulCnps += safeDouble(livrePaiecalR.getCnps());
-			cumulNet += safeDouble(livrePaiecalR.getNetPayer());
-			double cumulRetenuNet = safeSum(cumulIgr, cumulIts, cumulCn, cumulCnps);
-
-
-
-
-			detailsBull.setCumulIgr(cumulIgr);
-			detailsBull.setCumulIts(cumulIts);
-			detailsBull.setCumulCn(cumulCn);
-			detailsBull.setCumulCnpsSal(cumulCnps);
-			detailsBull.setCumulSalaireNet(cumulNet);
-			detailsBull.setCumulRetenueNet(cumulRetenuNet);
-			detailsBull.setAvanceetacompte(livrePaiecalR.getAvceAcpte());
-			detailsBull.setPretaloes(livrePaiecalR.getPretAlios());
-			detailsBull.setCMUPatronal(livrePaiecalR.getCMUPatronal());
-			detailsBull.setCMUSalarial(livrePaiecalR.getCMUSalarial());
-			detailsBull.setCarec(livrePaiecalR.getCarec());
-			detailsBull.setTotalretenue(livrePaiecalR.getTotalRetenue());
-			detailsBull.setIndemniteRepresentation(livrePaiecalR.getIndemniteRepresentation());
-			detailsBull.setIndemniteTransport(livrePaiecalR.getIndemniteTransport());
-			detailsBull.setAutreNonImposable(livrePaiecalR.getAutreNonImposable());
-			detailsBull.setBrutNonImposable(livrePaiecalR.getBrutNonImposable());
-			detailsBull.setIndemniteRespons(livrePaiecalR.getIndemniteResponsabilte());
-			detailsBull.setIndemniteTransportImp(livrePaiecalR.getIndemniteTransportImp());
-			detailsBull.setRegularisation(livrePaiecalR.getRegularisation());
-			detailsBull.setAutrePrelevement(livrePaiecalR.getAutrePrelevment());
-			detailsBull.setNetapayer(livrePaiecalR.getNetPayer());
-			detailsBull.setNetRegulPayer(livrePaiecalR.getNetRegulPayer());
-			detailsBull.setTotalbrut(livrePaiecalR.getTotalBrut());
-			detailsBull.setImpotSalaire(livrePaiecalR.getIs());
-			detailsBull.setTa(livrePaiecalR.getTa());
-			detailsBull.setJourTravail(livrePaiecalR.getJourTravail());
-			detailsBull.setTemptravail(livrePaiecalR.getTemptravail());
-			detailsBull.setFpc(livrePaiecalR.getFpc());
-			detailsBull.setFpcregul(livrePaiecalR.getFpcregul());
-			detailsBull.setPrestationFamiliale(livrePaiecalR.getPrestationFamiliale());
-			detailsBull.setAccidentTravail(livrePaiecalR.getAccidentTravail());
-			detailsBull.setRetraite(livrePaiecalR.getRetraite());
-			detailsBull.setTotalpatronal(livrePaiecalR.getTotalPatronal());
-			detailsBull.setTotalmassesalarial(livrePaiecalR.getTotalMasseSalariale());
-			detailsBull.setRetenueSociiale(livrePaiecalR.getRetenueSociiale());
-			detailsBull.setCalculer(true);
-			detailsBull.setCloture(false);
-			detailsBull.setPeriodePaie(livrePaiecalR.getPeriodePaie());
-			detailsBull.setContratPersonnel(livrePaiecalR.getContratPersonnel());
-			detailsBull.setJourTravail(livrePaiecalR.getJourTravail());
-			livrePaiecalR.setBullpaie(detailsBull);
-			livrePaie.setBullpaie(detailsBull);
-			//monechel=echelonnementRepository.findById(monEchelonnment.get(k).getId()).orElseThrow(() -> new EntityNotFoundException("monEchelonnment not found for id " + monEchelonnment.get(finalK1).getId()));
-			//monechel.setPaye(true);
-			//monechel=echelonnementRepository.save(monechel);
-			livrePaie = livrePaiecalR;
-			livredepaieList.add(livrePaie);
 		}
 
-		// 8️⃣ Pagination
-		int start = (int) pageable.getOffset();
-		int end = Math.min(start + pageable.getPageSize(), livredepaieList.size());
-		Page<LivreDePaie> pageResult = new PageImpl<>(livredepaieList.subList(start, end), pageable, livredepaieList.size());
+		// 8️⃣ Récapitulatif des erreurs
+		if (!erreurs.isEmpty()) {
+			logger.warn("⚠️ {} contrat(s) en erreur sur {} :\n{}",
+					erreurs.size(), total, String.join("\n", erreurs.toString()));
+		}
+		livreDEPaieList.setErrors(erreurs);
 
-		livreDEPaieList.setRows(pageResult.getContent());
-		livreDEPaieList.setTotal(pageResult.getTotalElements());
+		// 9️⃣ Pagination
 
-		long endTime = System.currentTimeMillis();
-		logger.info("✅ GÉNÉRATION TERMINÉE EN {} secondes", (endTime - startTime) / 1000.0);
+
+		livreDEPaieList.setRows(livredepaieList);
+		livreDEPaieList.setTotal(livredepaieList.size());
+		livreDEPaieList.setResult("success");
+		logger.info("✅ GÉNÉRATION TERMINÉE EN {} secondes",
+				(System.currentTimeMillis() - startTime) / 1000.0);
 
 		return livreDEPaieList;
 	}
+
+	private BulletinPaie dernierBulletinCloture(Long personnelId, Long periodeId) {
+		List<BulletinPaie> liste = bulletinPaieRepository
+				.findByBulletinAndPersonnelCloture(personnelId, periodeId);
+		if (liste.size() > 1) {
+			logger.warn("DOUBLON : {} bulletins clôturés, personnel id={}, période id={}",
+					liste.size(), personnelId, periodeId);
+		}
+		return liste.isEmpty() ? null : liste.get(0);
+	}
+
+
 
     @Override
     public LivreDePaieSpecialeDTO genererOptimiseEmployeeMois1(Pageable pageable, Long idPeriode) {
@@ -1837,7 +1785,7 @@ public class BulletinPaieServiceImpl implements BulletinPaieService {
 	}
 
 	//@SuppressWarnings("null")
-	public LivreDePaie calculbullFirst(ContratPersonnel ctratpersonnellz,PeriodePaie periodePaieActif,int anc){
+	public LivreDePaieQ calculbullFirst(ContratPersonnel ctratpersonnellz, PeriodePaie periodePaieActif, int anc){
 		List<PrimePersonnel> listIndemniteBrut=new ArrayList<PrimePersonnel>();
 		List<PrimePersonnel> listIndemniteNonBrut=new ArrayList<PrimePersonnel>();
 		List<PrimePersonnel> listRetenueMutuelle=new ArrayList<PrimePersonnel>();
@@ -1876,7 +1824,7 @@ public class BulletinPaieServiceImpl implements BulletinPaieService {
 			
 		}
 		
-		LivreDePaie	 livrePaiecalpm = new LivreDePaie(ctratpersonnellz.getPersonnel().getMatricule(),ctratpersonnellz.getPersonnel().getNom()+" "+ctratpersonnellz.getPersonnel().getPrenom(), ctratpersonnellz.getPersonnel().getNombrePart(), anc, ctratpersonnellz.getCategorie().getSalaireDeBase(),5000d, ctratpersonnellz.getIndemniteLogement(),0d, 0d,ctratpersonnellz,null,periodePaieActif,listIndemniteBrut,listIndemniteNonBrut,listRetenueMutuelle,listGainsNet,listRetenueSociale);
+		LivreDePaieQ livrePaiecalpm = new LivreDePaieQ(ctratpersonnellz.getPersonnel().getMatricule(),ctratpersonnellz.getPersonnel().getNom()+" "+ctratpersonnellz.getPersonnel().getPrenom(), ctratpersonnellz.getPersonnel().getNombrePart(), anc, ctratpersonnellz.getCategorie().getSalaireDeBase(),5000d, ctratpersonnellz.getIndemniteLogement(),0d, 0d,ctratpersonnellz,null,periodePaieActif,listIndemniteBrut,listIndemniteNonBrut,listRetenueMutuelle,listGainsNet,listRetenueSociale);
 		try { 
 		
 			while (livrePaiecalpm.getNetPayer()!=ctratpersonnellz.getNetAPayer()) {		 				
@@ -1884,7 +1832,7 @@ public class BulletinPaieServiceImpl implements BulletinPaieService {
 				nouvMontantBrutImp=Math.rint(ctratpersonnellz.getNetAPayer()*livrePaiecalpm.getBrutImposable()/livrePaiecalpm.getNetPayer());
 				nouvDiff=nouvMontantBrutImp-livrePaiecalpm.getBrutImposable();						
 				nouvSursal=nouvDiff+livrePaiecalpm.getSursalaire();						
-				livrePaiecalpm = new LivreDePaie(ctratpersonnellz.getPersonnel().getMatricule(),ctratpersonnellz.getPersonnel().getNom()+" "+ctratpersonnellz.getPersonnel().getPrenom(), ctratpersonnellz.getPersonnel().getNombrePart(), anc, ctratpersonnellz.getCategorie().getSalaireDeBase(),nouvSursal, ctratpersonnellz.getIndemniteLogement(), 0d, 0d,ctratpersonnellz,null,periodePaieActif,listIndemniteBrut,listIndemniteNonBrut,listRetenueMutuelle,listGainsNet,listRetenueSociale);
+				livrePaiecalpm = new LivreDePaieQ(ctratpersonnellz.getPersonnel().getMatricule(),ctratpersonnellz.getPersonnel().getNom()+" "+ctratpersonnellz.getPersonnel().getPrenom(), ctratpersonnellz.getPersonnel().getNombrePart(), anc, ctratpersonnellz.getCategorie().getSalaireDeBase(),nouvSursal, ctratpersonnellz.getIndemniteLogement(), 0d, 0d,ctratpersonnellz,null,periodePaieActif,listIndemniteBrut,listIndemniteNonBrut,listRetenueMutuelle,listGainsNet,listRetenueSociale);
 		//	 logger.info("*********************SECOND BULLETIN********************############## SECOND BULLETIN #############-----------"+livrePaiecal.toString());	
 		  }
 		

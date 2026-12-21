@@ -161,5 +161,6 @@ AND c.id = (
     List<ContratPersonnel> findLastByStatutTrue();
 
 	List<ContratPersonnel> findByStatutTrueAndDepartFalse();
+	//List<ContratPersonnel> findByStatutTrueAndDepartFalseOrderByPersonnelNomAscPersonnelPrenomAsc();
 }
 

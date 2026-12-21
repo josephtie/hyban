@@ -350,8 +350,20 @@ public class BulletinPaie extends Auditable {
 		return isPatronal;
 	}
 
+
 	public void setIsPatronal(Double isPatronal) {
 		this.isPatronal = isPatronal;
+	}
+
+
+	public String getMontantIsPatronal() {
+		return Utils.formattingAmount(isPatronal);
+	}
+
+
+
+	public void setMontantIsPatronal(String montantisPatronal) {
+		this.montantisPatronal = montantisPatronal;
 	}
 
 	public String getNbrePart() {
@@ -460,6 +472,8 @@ public class BulletinPaie extends Auditable {
 		montantIgr = Utils.formattingAmount(igr);
 		return montantIgr;
 	}
+
+
 
 	public void setMontantIgr(String montantIgr) {
 		this.montantIgr = montantIgr;

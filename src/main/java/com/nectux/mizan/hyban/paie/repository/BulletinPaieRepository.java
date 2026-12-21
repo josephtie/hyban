@@ -84,15 +84,22 @@ public interface BulletinPaieRepository extends JpaRepository<BulletinPaie, Long
 	
 	
 	public List<BulletinPaie>	findByPeriodePaieAnneeIdAndClotureTrueAndContratPersonnelPersonnelId(Long idanne,Long idctat);
-	
-	public final static String find_Bulletin_Ts_Personnel = "select p from BulletinPaie p, ContratPersonnel u  " + 
-            " where p.contratPersonnel.id = u.id " +
-            " and u.personnel.id = :idPers and p.calculer= true and p.cloture= true and p.periodePaie.id = :idperiode";
+
+	public final static String find_Bulletin_Ts_Personnel =
+			"select p from BulletinPaie p, ContratPersonnel u " +
+					"where p.contratPersonnel.id = u.id " +
+					"and u.personnel.id = :idPers " +
+					"and p.calculer = true " +
+					"and p.cloture = true " +
+					"and p.periodePaie.id = :idperiode " +
+					"order by p.id desc";
+
 
 	@Query(find_Bulletin_Ts_Personnel)
-	public BulletinPaie findByBulletinAndPersonnelCloture(@Param("idPers") Long idPers, @Param("idperiode") Long idperiode);
-	
-	
+	public List<BulletinPaie> findByBulletinAndPersonnelCloture(@Param("idPers") Long idPers, @Param("idperiode") Long idperiode);
+
+	// @Query("... votre requête actuelle ... order by b.id desc")
+	//List<BulletinPaie> findByBulletinAndPersonnelCloture(Long personnelId, Long periodeId);
 	
 	public final static String find_OneBulletin_Periods_Personnel = "select p from BulletinPaie p, ContratPersonnel u  " + 
             " where p.contratPersonnel.id = u.id " +
@@ -198,4 +205,10 @@ public interface BulletinPaieRepository extends JpaRepository<BulletinPaie, Long
     List<BulletinPaie> findByPeriodePaieAnneeIdAndClotureTrue(Long id);
 
     List<BulletinPaie> findByPeriodePaieBefore(PeriodePaie periode);
+
+
+	@Query("select b from BulletinPaie b " +
+			"where b.cloture = true and b.contratPersonnel.personnel.id = :id " +
+			"order by b.periodePaie.id desc, b.id desc")
+	List<BulletinPaie> findClotures(@Param("id") Long personnelId);
 }

@@ -18,6 +18,7 @@ public interface BulletinPaieService {
 	
 	public LivreDePaieDTO   genererMois1(Pageable pageable,Long idPeriode);
 	public LivreDePaieDTO   genererOptimiseMois1(Pageable pageable,Long idPeriode);
+	//public LivreDePaieDTO   genererOptimiseMois1001(Pageable pageable,Long idPeriode);
 	public LivreDePaieSpecialeDTO   genererOptimiseEmployeeMois1(Pageable pageable, Long idPeriode);
 	public BulletinPaieDTO generateLivreDePaie(Pageable pageable);
 	public BulletinSpecialeDTO generateEmployeLivreDePaie(Pageable pageable);
