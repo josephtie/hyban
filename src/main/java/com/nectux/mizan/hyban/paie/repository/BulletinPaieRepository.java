@@ -53,12 +53,12 @@ public interface BulletinPaieRepository extends JpaRepository<BulletinPaie, Long
 	@Query(
 			value = """
         SELECT bp.* 
-        FROM bulletin_paie bp
+        FROM cgeci_rhpaie_bulletin_paie bp
         WHERE bp.periode_paie_id = :periodeId
         """,
 			countQuery = """
         SELECT COUNT(*) 
-        FROM bulletin_paie bp
+        FROM cgeci_rhpaie_bulletin_paie bp
         WHERE bp.periode_paie_id = :periodeId
         """,
 			nativeQuery = true
@@ -82,9 +82,9 @@ public interface BulletinPaieRepository extends JpaRepository<BulletinPaie, Long
 	@Query(
 			value = """
         SELECT bp.* 
-        FROM bulletin_paie bp
-        INNER JOIN contrat_personnel cp ON bp.contrat_personnel_id = cp.id
-        INNER JOIN personnel p ON cp.personnel_id = p.id
+        FROM cgeci_rhpaie_bulletin_paie bp
+        INNER JOIN cgeci_rhpaie_contrat_personnel cp ON bp.contrat_personnel_id = cp.id
+        INNER JOIN cgeci_rhpaie_personnel p ON cp.personnel_id = p.id
         WHERE bp.periode_paie_id = :periodeId
           AND (
               :search IS NULL 
@@ -97,9 +97,9 @@ public interface BulletinPaieRepository extends JpaRepository<BulletinPaie, Long
         """,
 			countQuery = """
         SELECT COUNT(*) 
-        FROM bulletin_paie bp
-        INNER JOIN contrat_personnel cp ON bp.contrat_personnel_id = cp.id
-        INNER JOIN personnel p ON cp.personnel_id = p.id
+        FROM cgeci_rhpaie_bulletin_paie bp
+        INNER JOIN cgeci_rhpaie_contrat_personnel cp ON bp.contrat_personnel_id = cp.id
+        INNER JOIN cgeci_rhpaie_personnel p ON cp.personnel_id = p.id
         WHERE bp.periode_paie_id = :periodeId
           AND (
               :search IS NULL 
