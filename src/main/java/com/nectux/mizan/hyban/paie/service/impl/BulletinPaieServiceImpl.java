@@ -108,7 +108,7 @@ public class BulletinPaieServiceImpl implements BulletinPaieService {
 		BulletinPaieDTO bulletinPaieDTO = new BulletinPaieDTO();
 		List<BulletinPaie> firstlist=new ArrayList<BulletinPaie>();
 
-		Page<BulletinPaie> page = bulletinPaieRepository.findByPeriodePaieOrderByContratPersonnelPersonnelNomAsc(pageable,maperiode);
+		Page<BulletinPaie> page = bulletinPaieRepository.findByPeriodePaieIdNative( maperiode.getId(),pageable);
 		bulletinPaieDTO.setRows(page.getContent());
 		bulletinPaieDTO.setTotal(page.getTotalElements());
 		logger.info(new StringBuilder().append(">>>>> UTILISATEURS CHARGES AVEC SUCCES").toString());
@@ -286,7 +286,7 @@ public class BulletinPaieServiceImpl implements BulletinPaieService {
 	public BulletinPaieDTO loadBulletinPaie(Pageable pageable,PeriodePaie maperiode, String search) {
 		// TODO Auto-generated method stub
 		BulletinPaieDTO bulletinPaieDTO = new BulletinPaieDTO();
-		Page<BulletinPaie> page = bulletinPaieRepository.findByPeriodePaieIdAndContratPersonnelPersonnelNomIgnoreCaseContaining(pageable, maperiode.getId(), search);
+		Page<BulletinPaie> page = bulletinPaieRepository.rechercherBulletins(maperiode.getId(),search,   pageable);
 		//Page<BulletinPaie> page = bulletinPaieRepository.chercherParNom(maperiode.getId(), "",pageable);
 		bulletinPaieDTO.setRows(page.getContent());
 		bulletinPaieDTO.setTotal(page.getTotalElements());

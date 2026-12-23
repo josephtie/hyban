@@ -172,35 +172,7 @@ jQuery("#chargerbulletinParPeriode").click(function () {
 	$table.bootstrapTable('removeAll');
 	$table.bootstrapTable ('refresh', {url: baseUrl +'/paie/chargerbulletinparperiode?id='+jQuery('#periodePaieImpression').val()+'&search1='+ jQuery('#search').val()});
     $table.bootstrapTable('scrollTo', 0);    
-/*    jQuery.ajax({
-        type: "GET",
-        url: baseUrl + "/paie/chargerbulletinparperiode",
-        cache: false,
-        data: {
-        	id: jQuery('#periodePaieImpression').val(),
-        	search: jQuery('#search').val()
-        },
-        success: function (response) {
-            console.log('chargement', response);
-            if (response.result = true)
-                if (response.length > 0)
-                  for (i = 0; i < response.length; i++) {
-                    response.rows.push({
-                        id : response.rows[i].id
-                    });
 
-        }
-            $table.bootstrapTable('load', response.rows);
-       //
-        },
-        error: function () {
-
-        },
-        complete: function () {
-        	//jQuery('#tableWidget').show('slow');	
-    		//jQuery('#tableWidgethisto').show('slow');
-        }
-    }); */ 
     
     
 });

@@ -49,6 +49,26 @@ public interface BulletinPaieRepository extends JpaRepository<BulletinPaie, Long
 	
 	//public Page<BulletinPaie> findByPeriodePaieIdAndContratPersonnelPersonnelNomIgnoreCaseContainingOrContratPersonnelPersonnelPrenomIgnoreCaseContaining(Pageable pageable,Long idperiode,String search);
 
+
+	@Query(
+			value = """
+        SELECT bp.* 
+        FROM bulletin_paie bp
+        WHERE bp.periode_paie_id = :periodeId
+        """,
+			countQuery = """
+        SELECT COUNT(*) 
+        FROM bulletin_paie bp
+        WHERE bp.periode_paie_id = :periodeId
+        """,
+			nativeQuery = true
+	)
+	Page<BulletinPaie> findByPeriodePaieIdNative(
+			@Param("periodeId") Long periodeId,
+			Pageable pageable
+	);
+
+
 	@Query("SELECT b FROM BulletinPaie b " +
 			"JOIN b.periodePaie p " +
 			"JOIN b.contratPersonnel c " +
@@ -59,6 +79,43 @@ public interface BulletinPaieRepository extends JpaRepository<BulletinPaie, Long
 																																				   @Param("idperiode") Long idperiode,
 																																				   @Param("search") String search);
 
+	@Query(
+			value = """
+        SELECT bp.* 
+        FROM bulletin_paie bp
+        INNER JOIN contrat_personnel cp ON bp.contrat_personnel_id = cp.id
+        INNER JOIN personnel p ON cp.personnel_id = p.id
+        WHERE bp.periode_paie_id = :periodeId
+          AND (
+              :search IS NULL 
+              OR TRIM(:search) = ''
+              OR LOWER(COALESCE(p.matricule, '')) LIKE LOWER(CONCAT('%', TRIM(:search), '%'))
+              OR LOWER(CONCAT(COALESCE(p.nom, ''), ' ', COALESCE(p.prenom, ''))) LIKE LOWER(CONCAT('%', TRIM(:search), '%'))
+              OR LOWER(CONCAT(COALESCE(p.prenom, ''), ' ', COALESCE(p.nom, ''))) LIKE LOWER(CONCAT('%', TRIM(:search), '%'))
+          )
+        ORDER BY p.nom ASC, p.prenom ASC
+        """,
+			countQuery = """
+        SELECT COUNT(*) 
+        FROM bulletin_paie bp
+        INNER JOIN contrat_personnel cp ON bp.contrat_personnel_id = cp.id
+        INNER JOIN personnel p ON cp.personnel_id = p.id
+        WHERE bp.periode_paie_id = :periodeId
+          AND (
+              :search IS NULL 
+              OR TRIM(:search) = ''
+              OR LOWER(COALESCE(p.matricule, '')) LIKE LOWER(CONCAT('%', TRIM(:search), '%'))
+              OR LOWER(CONCAT(COALESCE(p.nom, ''), ' ', COALESCE(p.prenom, ''))) LIKE LOWER(CONCAT('%', TRIM(:search), '%'))
+              OR LOWER(CONCAT(COALESCE(p.prenom, ''), ' ', COALESCE(p.nom, ''))) LIKE LOWER(CONCAT('%', TRIM(:search), '%'))
+          )
+        """,
+			nativeQuery = true
+	)
+	Page<BulletinPaie> rechercherBulletins(
+			@Param("periodeId") Long periodeId,
+			@Param("search") String search,
+			Pageable pageable
+	);
 
 
 
